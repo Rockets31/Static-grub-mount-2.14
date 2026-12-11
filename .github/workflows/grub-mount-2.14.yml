@@ -20,6 +20,8 @@ jobs:
             linux-headers pkgconf \
             fuse-dev fuse-static \
             lvm2-dev lvm2-static
+          mkdir -p /usr/include/sys
+          touch /usr/include/sys/cdefs.h
 
       - name: Download and extract GRUB 2.14
         run: |
