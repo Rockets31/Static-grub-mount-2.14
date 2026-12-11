@@ -17,7 +17,7 @@ jobs:
         run: |
           apk add --no-cache \
             build-base bison flex python3 curl xz \
-            linux-headers pkgconf \
+            linux-headers pkgconf meson ninja \
             fuse-dev fuse-static \
             lvm2-dev lvm2-static
           mkdir -p /usr/include/sys
@@ -31,23 +31,14 @@ jobs:
       - name: Configure and compile static (FUSE 3.18.3)
         run: |
           cd fuse-3.18.3
-          ./configure \
-            --enable-util \
-            --disable-lib \
-            --disable-example \
-            LDFLAGS="-static" \
-            CFLAGS="-Os"
-          make -j$(nproc) -C util fusermount
-          strip util/fusermount
-          cd fuse-3.18.3
-          ./configure \
-            --enable-util \
-            --disable-lib \
-            --disable-example \
-            LDFLAGS="-static" \
-            CFLAGS="-Os"
-          make -j$(nproc) -C util fusermount
-          strip util/fusermount
+          meson setup build \
+            -Ddefault_library=static \
+            -Dexamples=false \
+            -Dtests=false \
+            -Dutils=true \
+            -Dc_link_args="-static"
+          ninja -C build util/fusermount3
+          strip build/util/fusermount3
 
       - name: Download and extract GRUB 2.14
         run: |
