@@ -38,7 +38,7 @@ jobs:
           VERSION: ${{ github.event.inputs.util_linux_version || '2.42.4' }}
         run: |
           MAJOR_MINOR=$(echo "$VERSION" | cut -d. -f1,2)
-          curl -fsSL "https://www.kernel.org/pub/linux/utils/util-linux/vv${MAJOR_MINOR}/util-linux-${VERSION}.tar.xz" -o util-linux.tar.xz
+          curl -fsSL "https://www.kernel.org/pub/linux/utils/util-linux/v${MAJOR_MINOR}/util-linux-${VERSION}.tar.xz" -o util-linux.tar.xz
           tar -xf util-linux.tar.xz
           mv "util-linux-${VERSION}" util-linux
 
