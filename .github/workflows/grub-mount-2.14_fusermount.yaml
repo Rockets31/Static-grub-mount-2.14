@@ -64,7 +64,7 @@ jobs:
         run: |
           mkdir -p dist
           cp grub-2.14/grub-mount dist/
-          cp fuse-3.18.3/util/fusermount3 dist/
+          cp fuse-3.18.3/build/util/fusermount3 dist/
           file dist/*
           ldd dist/* || true
 
