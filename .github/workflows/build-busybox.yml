@@ -1,0 +1,121 @@
+name: Build Static BusyBox (musl x86_64)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      busybox_version:
+        description: 'BusyBox version to build (e.g., 1.36.1, 1.37.0, 1.38.0)'
+        required: true
+        default: '1.38.0'
+
+env:
+  BUSYBOX_VERSION: ${{ github.event.inputs.busybox_version || '1.38.0' }}
+  # Maintainer GPG Key: Denis Vlasenko <vda.linux@googlemail.com>
+  BUSYBOX_GPG_KEY: 'C9E9416F76E610DBD09D040F47B70C55ACC9965B'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: alpine:latest
+
+    steps:
+      - name: Install build and verification dependencies
+        run: |
+          apk add --no-cache \
+            build-base \
+            linux-headers \
+            curl \
+            bzip2 \
+            perl \
+            file \
+            gnupg \
+            patch
+
+      - name: Download, verify, and extract BusyBox source
+        run: |
+          TARBALL="busybox-${BUSYBOX_VERSION}.tar.bz2"
+          BASE_URL="https://busybox.net/downloads"
+
+          curl -fL "${BASE_URL}/${TARBALL}" -o "${TARBALL}"
+          curl -fL "${BASE_URL}/${TARBALL}.sig" -o "${TARBALL}.sig"
+          curl -fL "${BASE_URL}/${TARBALL}.sha256" -o "${TARBALL}.sha256"
+
+          # Verify SHA256 checksum and GPG signature
+          sha256sum -c "${TARBALL}.sha256"
+          gpg --batch --keyserver hkps://https://ubuntu.com --recv-keys "${BUSYBOX_GPG_KEY}" || \
+          gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "${BUSYBOX_GPG_KEY}"
+          gpg --batch --verify "${TARBALL}.sig" "${TARBALL}"
+
+          tar -xjf "${TARBALL}"
+          mv "busybox-${BUSYBOX_VERSION}" busybox
+
+      - name: Apply official fixes-${{ env.BUSYBOX_VERSION }} patches
+        working-directory: busybox
+        run: |
+          FIXES_URL="https://busybox.net/downloads/fixes-${BUSYBOX_VERSION}/"
+          HTTP_STATUS=$(curl -s -o fixes_index.html -w "%{http_code}" "${FIXES_URL}")
+
+          if [ "${HTTP_STATUS}" = "200" ]; then
+            # Extract unique .patch filenames from the Apache index and sort them
+            PATCHES=$(grep -oE 'href="[^"]+\.patch"' fixes_index.html | sed 's/href="//;s/"//' | sort -u)
+
+            if [ -n "${PATCHES}" ]; then
+              for p in ${PATCHES}; do
+                echo "Downloading and applying patch: ${p}"
+                curl -fL "${FIXES_URL}${p}" -o "${p}"
+                patch -p1 < "${p}"
+                rm -f "${p}"
+              done
+            else
+              echo "Fixes directory exists, but contains no .patch files."
+            fi
+          else
+            echo "No fixes-${BUSYBOX_VERSION} directory found (HTTP ${HTTP_STATUS}). Skipping patches."
+          fi
+          rm -f fixes_index.html
+
+      - name: Configure static musl build
+        working-directory: busybox
+        run: |
+          make defconfig
+          
+          # Enable static linking
+          sed -i 's/# CONFIG_STATIC is not set/CONFIG_STATIC=y/' .config
+          
+          # Disable features that commonly fail or cause warnings on modern musl/kernels
+          sed -i 's/CONFIG_TC=y/# CONFIG_TC is not set/' .config
+          sed -i 's/CONFIG_FEATURE_UTMP=y/# CONFIG_FEATURE_UTMP is not set/' .config
+          sed -i 's/CONFIG_FEATURE_WTMP=y/# CONFIG_FEATURE_WTMP is not set/' .config
+          sed -i 's/CONFIG_FEATURE_INETD_RPC=y/# CONFIG_FEATURE_INETD_RPC is not set/' .config
+          
+          yes "" | make oldconfig
+
+      - name: Compile and strip binary
+        working-directory: busybox
+        run: |
+          make -j$(nproc)
+          strip busybox
+
+      - name: Verify static x86_64 binary
+        working-directory: busybox
+        run: |
+          file busybox
+          if ldd busybox 2>&1 | grep -q "not a dynamic executable\|statically linked"; then
+            echo "Verified: Binary is completely static."
+          else
+            echo "Error: Binary is dynamically linked!"
+            exit 1
+          fi
+          ./busybox --help | head -n 5
+
+      - name: Upload BusyBox artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: busybox-${{ env.BUSYBOX_VERSION }}-x86_64-musl
+          path: busybox/busybox
+          retention-days: 30
