@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       util_linux_version:
-        description: 'util-linux version (e.g., 2.40.2)'
+        description: 'util-linux version (e.g., 2.42.2)'
         required: true
-        default: '2.40.2'
+        default: '2.42.2'
   push:
     branches:
       - main
