@@ -111,11 +111,13 @@ jobs:
         working-directory: busybox
         run: |
           file busybox
-          if ldd busybox 2>&1 | grep -q "not a dynamic executable\|statically linked"; then
-            echo "Verified: Binary is completely static."
-          else
+          # Check ELF program headers: a static binary has no dynamic linker (INTERP)
+          if readelf -l busybox | grep -q "INTERP"; then
             echo "Error: Binary is dynamically linked!"
+            readelf -d busybox
             exit 1
+          else
+            echo "Verified: Binary is completely static (no INTERP segment)."
           fi
           ./busybox --help | head -n 5
 
