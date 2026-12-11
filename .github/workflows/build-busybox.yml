@@ -39,7 +39,7 @@ jobs:
       - name: Download, verify, and extract BusyBox source
         run: |
           TARBALL="busybox-${BUSYBOX_VERSION}.tar.bz2"
-          BASE_URL="https://busybox.net"
+          BASE_URL="https://busybox.net/downloads"
 
           curl -fL "${BASE_URL}/${TARBALL}" -o "${TARBALL}"
           curl -fL "${BASE_URL}/${TARBALL}.sig" -o "${TARBALL}.sig"
