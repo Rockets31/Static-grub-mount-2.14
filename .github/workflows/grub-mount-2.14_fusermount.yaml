@@ -25,7 +25,7 @@ jobs:
 
       - name: Compile static fusermount (FUSE 3.18.3)
         run: |
-          curl -fL https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz
+          curl -fL https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz -o fuse-3.18.3.tar.gz
           tar -xf fuse-3.18.3.tar.gz
           cd fuse-3.18.3
           ./configure \
