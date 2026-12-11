@@ -23,10 +23,22 @@ jobs:
           mkdir -p /usr/include/sys
           touch /usr/include/sys/cdefs.h
 
-      - name: Compile static fusermount (FUSE 3.18.3)
+      - name: Download and extract (FUSE 3.18.3)
         run: |
           curl -fL https://github.com/libfuse/libfuse/releases/download/fuse-3.18.3/fuse-3.18.3.tar.gz -o fuse-3.18.3.tar.gz
           tar -xf fuse-3.18.3.tar.gz
+
+      - name: Configure and compile static (FUSE 3.18.3)
+        run: |
+          cd fuse-3.18.3
+          ./configure \
+            --enable-util \
+            --disable-lib \
+            --disable-example \
+            LDFLAGS="-static" \
+            CFLAGS="-Os"
+          make -j$(nproc) -C util fusermount
+          strip util/fusermount
           cd fuse-3.18.3
           ./configure \
             --enable-util \
