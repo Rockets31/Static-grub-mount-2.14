@@ -50,7 +50,7 @@ jobs:
           ldd grub-2.14/grub-mount || true
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: grub-mount-2.14-linux-x86_64
           path: grub-2.14/grub-mount
