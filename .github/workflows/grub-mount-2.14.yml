@@ -40,6 +40,7 @@ jobs:
             --disable-werror \
             LDFLAGS="-static" \
             CFLAGS="-Os"
+          make -j$(nproc) -C grub-core/lib/gnulib
           make -j$(nproc) grub-mount
 
       - name: Strip and verify binary
