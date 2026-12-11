@@ -39,16 +39,22 @@ jobs:
       - name: Download, verify, and extract BusyBox source
         run: |
           TARBALL="busybox-${BUSYBOX_VERSION}.tar.bz2"
-          BASE_URL="https://busybox.net/downloads"
+          BASE_URL="https://busybox.net"
 
           curl -fL "${BASE_URL}/${TARBALL}" -o "${TARBALL}"
           curl -fL "${BASE_URL}/${TARBALL}.sig" -o "${TARBALL}.sig"
           curl -fL "${BASE_URL}/${TARBALL}.sha256" -o "${TARBALL}.sha256"
 
-          # Verify SHA256 checksum and GPG signature
+          # 1. Verify SHA256 checksum
           sha256sum -c "${TARBALL}.sha256"
-          gpg --batch --keyserver hkps://https://ubuntu.com --recv-keys "${BUSYBOX_GPG_KEY}" || \
-          gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "${BUSYBOX_GPG_KEY}"
+
+          # 2. Fetch maintainer public key over HTTPS and import into GPG
+          (
+            curl -fsSL "https://ubuntu.com{BUSYBOX_GPG_KEY}" || \
+            curl -fsSL "https://pgpkeys.eu{BUSYBOX_GPG_KEY}"
+          ) | gpg --batch --import
+
+          # 3. Verify detached GPG signature
           gpg --batch --verify "${TARBALL}.sig" "${TARBALL}"
 
           tar -xjf "${TARBALL}"
