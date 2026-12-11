@@ -15,7 +15,7 @@ on:
 env:
   BUSYBOX_VERSION: ${{ github.event.inputs.busybox_version || '1.38.0' }}
   # Maintainer GPG Key: Denis Vlasenko <vda.linux@googlemail.com>
-  BUSYBOX_GPG_KEY: 'C9E9416F76E610DBD09D040F47B70C55ACC9965B'
+  # BUSYBOX_GPG_KEY: 'C9E9416F76E610DBD09D040F47B70C55ACC9965B'
 
 jobs:
   build:
@@ -50,7 +50,7 @@ jobs:
 
           # 2. Fetch maintainer public key over HTTPS and import into GPG
           (
-            curl -fsSL "https://ubuntu.com{BUSYBOX_GPG_KEY}" || \
+            curl -fsSL "https://busybox.net/~vda/vda_pubkey.gpg" || \
             curl -fsSL "https://pgpkeys.eu{BUSYBOX_GPG_KEY}"
           ) | gpg --batch --import
 
